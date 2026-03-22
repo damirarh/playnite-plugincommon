@@ -1,8 +1,4 @@
-﻿using Playnite.SDK;
-using Playnite.SDK.Data;
-using Playnite.SDK.Models;
-using CommonPlayniteShared.Common;
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -10,10 +6,19 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using CommonPlayniteShared.Common;
+using Playnite.SDK;
+using Playnite.SDK.Data;
+using Playnite.SDK.Models;
 
 namespace CommonPlayniteShared.Database
 {
-    public class ItemCollection<TItem> : IDisposable, ICollection<TItem>, IEnumerable<TItem>, IEnumerable where TItem : DatabaseObject
+    public class ItemCollection<TItem>
+        : IDisposable,
+            ICollection<TItem>,
+            IEnumerable<TItem>,
+            IEnumerable
+        where TItem : DatabaseObject
     {
         internal ILogger logger = LogManager.GetLogger();
         private readonly object collectionLock = new object();
@@ -23,7 +28,8 @@ namespace CommonPlayniteShared.Database
         private int bufferDepth = 0;
         private List<TItem> AddedItemsEventBuffer = new List<TItem>();
         private List<TItem> RemovedItemsEventBuffer = new List<TItem>();
-        private Dictionary<Guid, ItemUpdateEvent<TItem>> ItemUpdatesEventBuffer = new Dictionary<Guid, ItemUpdateEvent<TItem>>();
+        private Dictionary<Guid, ItemUpdateEvent<TItem>> ItemUpdatesEventBuffer =
+            new Dictionary<Guid, ItemUpdateEvent<TItem>>();
         private readonly bool isPersistent = true;
 
         public ConcurrentDictionary<Guid, TItem> Items { get; }
@@ -37,10 +43,7 @@ namespace CommonPlayniteShared.Database
         public TItem this[Guid id]
         {
             get => Get(id);
-            set
-            {
-                new NotImplementedException();
-            }
+            set { new NotImplementedException(); }
         }
 
         public event EventHandler<ItemCollectionChangedEventArgs<TItem>> ItemCollectionChanged;
@@ -49,19 +52,30 @@ namespace CommonPlayniteShared.Database
 
         internal bool IsEventsEnabled { get; set; } = true;
 
-        public ItemCollection(bool isPersistent = true, GameDatabaseCollection type = GameDatabaseCollection.Uknown)
+        public ItemCollection(
+            bool isPersistent = true,
+            GameDatabaseCollection type = GameDatabaseCollection.Uknown
+        )
         {
             this.isPersistent = isPersistent;
             Items = new ConcurrentDictionary<Guid, TItem>();
             CollectionType = type;
         }
 
-        public ItemCollection(Action<TItem> initMethod, bool isPersistent = true, GameDatabaseCollection type = GameDatabaseCollection.Uknown) : this(isPersistent, type)
+        public ItemCollection(
+            Action<TItem> initMethod,
+            bool isPersistent = true,
+            GameDatabaseCollection type = GameDatabaseCollection.Uknown
+        )
+            : this(isPersistent, type)
         {
             this.initMethod = initMethod;
         }
 
-        public ItemCollection(string path, GameDatabaseCollection type = GameDatabaseCollection.Uknown)
+        public ItemCollection(
+            string path,
+            GameDatabaseCollection type = GameDatabaseCollection.Uknown
+        )
         {
             this.isPersistent = true;
             Items = new ConcurrentDictionary<Guid, TItem>();
@@ -69,7 +83,12 @@ namespace CommonPlayniteShared.Database
             CollectionType = type;
         }
 
-        public ItemCollection(string path, Action<TItem> initMethod, GameDatabaseCollection type = GameDatabaseCollection.Uknown) : this(path, type)
+        public ItemCollection(
+            string path,
+            Action<TItem> initMethod,
+            GameDatabaseCollection type = GameDatabaseCollection.Uknown
+        )
+            : this(path, type)
         {
             this.initMethod = initMethod;
         }
@@ -96,7 +115,12 @@ namespace CommonPlayniteShared.Database
                     new ParallelOptions { MaxDegreeOfParallelism = 4 },
                     (objectFile) =>
                     {
-                        if (Guid.TryParse(Path.GetFileNameWithoutExtension(objectFile), out var fileId))
+                        if (
+                            Guid.TryParse(
+                                Path.GetFileNameWithoutExtension(objectFile),
+                                out var fileId
+                            )
+                        )
                         {
                             try
                             {
@@ -109,7 +133,9 @@ namespace CommonPlayniteShared.Database
                                 }
                                 else
                                 {
-                                    logger.Warn($"Failed to deserialize collection item {objectFile}");
+                                    logger.Warn(
+                                        $"Failed to deserialize collection item {objectFile}"
+                                    );
                                 }
                             }
                             catch (Exception e)
@@ -121,7 +147,8 @@ namespace CommonPlayniteShared.Database
                         {
                             logger.Warn($"Skipping non-id collection item {objectFile}");
                         }
-                    });
+                    }
+                );
             }
             else
             {
@@ -181,7 +208,8 @@ namespace CommonPlayniteShared.Database
 
         public virtual TItem Add(string itemName, Func<TItem, string, bool> existingComparer)
         {
-            if (string.IsNullOrEmpty(itemName)) throw new ArgumentNullException(nameof(itemName));
+            if (string.IsNullOrEmpty(itemName))
+                throw new ArgumentNullException(nameof(itemName));
             var existingItem = this.FirstOrDefault(a => existingComparer(a, itemName));
             if (existingItem != null)
             {
@@ -197,10 +225,17 @@ namespace CommonPlayniteShared.Database
 
         public virtual TItem Add(string itemName)
         {
-            return Add(itemName, (existingItem, newName) => existingItem.Name.Equals(newName, StringComparison.InvariantCultureIgnoreCase));
+            return Add(
+                itemName,
+                (existingItem, newName) =>
+                    existingItem.Name.Equals(newName, StringComparison.InvariantCultureIgnoreCase)
+            );
         }
 
-        public virtual IEnumerable<TItem> Add(List<string> itemsToAdd, Func<TItem, string, bool> existingComparer)
+        public virtual IEnumerable<TItem> Add(
+            List<string> itemsToAdd,
+            Func<TItem, string, bool> existingComparer
+        )
         {
             var toAdd = new List<TItem>();
             foreach (var itemName in itemsToAdd)
@@ -226,7 +261,11 @@ namespace CommonPlayniteShared.Database
 
         public virtual IEnumerable<TItem> Add(List<string> itemsToAdd)
         {
-            return Add(itemsToAdd, (existingItem, newName) => existingItem.Name.Equals(newName, StringComparison.InvariantCultureIgnoreCase));
+            return Add(
+                itemsToAdd,
+                (existingItem, newName) =>
+                    existingItem.Name.Equals(newName, StringComparison.InvariantCultureIgnoreCase)
+            );
         }
 
         public virtual void Add(TItem itemToAdd)
@@ -336,10 +375,17 @@ namespace CommonPlayniteShared.Database
 
         public virtual void Update(TItem itemToUpdate)
         {
-            TItem oldData = null;
-            TItem loadedItem;
+            if (itemToUpdate == null)
+            {
+                throw new ArgumentNullException(nameof(itemToUpdate));
+            }
+
+            TItem oldData;
+            TItem loadedItem = null;
+
             lock (collectionLock)
             {
+                // Try to get the existing item.
                 if (isPersistent)
                 {
                     try
@@ -349,41 +395,57 @@ namespace CommonPlayniteShared.Database
                     catch (Exception e)
                     {
                         logger.Error(e, "Failed to read stored item data.");
+                        oldData = null;
                     }
 
-                    // This should never ever happen, but there are automatic crash reports of Playnite db files being corrupted.
-                    // This happens because of trash launchers from games like Zula,
-                    // which mess with Playnite process and dump their log entries to our files.
-                    // This will most likely cause some other issues, but at least it won't crash the whole app.
+                    // Fallback in case of corrupted database.
                     if (oldData == null)
                     {
-                        logger.Error("Failed to read stored item data.");
-                        oldData = Serialization.GetClone(this[itemToUpdate.Id]);
+                        var existingItem = Get(itemToUpdate.Id);
+
+                        oldData =
+                            existingItem != null ? Serialization.GetClone(existingItem) : null;
                     }
                 }
                 else
                 {
-                    oldData = Get(itemToUpdate.Id);
+                    var existingItem = Get(itemToUpdate.Id);
+                    oldData = existingItem != null ? Serialization.GetClone(existingItem) : null;
                 }
 
+                // If item doesn't exist, don't update.
                 if (oldData == null)
                 {
-                    throw new Exception($"Item {oldData.Id} doesn't exists.");
-                }
+                    Add(itemToUpdate);
+                    loadedItem = Get(itemToUpdate.Id);
 
-                if (isPersistent)
-                {
-                    SaveItemData(itemToUpdate);
+                    oldData = null;
                 }
-
-                loadedItem = Get(itemToUpdate.Id);
-                if (!ReferenceEquals(loadedItem, itemToUpdate))
+                else
                 {
-                    itemToUpdate.CopyDiffTo(loadedItem);
+                    // Save new data.
+                    if (isPersistent)
+                    {
+                        SaveItemData(itemToUpdate);
+                    }
+
+                    // Update memory instance using fresh deserialized data (ensures lists are correct).
+                    loadedItem = Get(itemToUpdate.Id);
+                    if (loadedItem != null)
+                    {
+                        var fresh = isPersistent ? GetItemData(itemToUpdate.Id) : itemToUpdate;
+                        if (!ReferenceEquals(fresh, loadedItem))
+                        {
+                            fresh.CopyDiffTo(loadedItem);
+                        }
+                    }
                 }
             }
 
-            OnItemUpdated(new List<ItemUpdateEvent<TItem>>() { new ItemUpdateEvent<TItem>(oldData, loadedItem) });
+            // Notify change.
+            OnItemUpdated(
+                new List<ItemUpdateEvent<TItem>> { new ItemUpdateEvent<TItem>(oldData, loadedItem) }
+            );
         }
 
         public virtual void Update(IEnumerable<TItem> itemsToUpdate)
@@ -472,7 +534,10 @@ namespace CommonPlayniteShared.Database
 
             if (!isEventBufferEnabled)
             {
-                ItemCollectionChanged?.Invoke(this, new ItemCollectionChangedEventArgs<TItem>(addedItems, removedItems));
+                ItemCollectionChanged?.Invoke(
+                    this,
+                    new ItemCollectionChangedEventArgs<TItem>(addedItems, removedItems)
+                );
             }
             else
             {
@@ -527,7 +592,10 @@ namespace CommonPlayniteShared.Database
                 isEventBufferEnabled = false;
                 if (AddedItemsEventBuffer.Count > 0 || RemovedItemsEventBuffer.Count > 0)
                 {
-                    OnCollectionChanged(AddedItemsEventBuffer.ToList(), RemovedItemsEventBuffer.ToList());
+                    OnCollectionChanged(
+                        AddedItemsEventBuffer.ToList(),
+                        RemovedItemsEventBuffer.ToList()
+                    );
                     AddedItemsEventBuffer.Clear();
                     RemovedItemsEventBuffer.Clear();
                 }
